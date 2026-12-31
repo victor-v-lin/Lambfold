@@ -108,6 +108,13 @@ details[open] > summary svg { transform: rotate(180deg); }
 .ready svg { width: 18px; height: 18px; animation: pop .3s ease; }
 @keyframes pop { from { transform: scale(.3); opacity: 0; } }
 .card.about { margin-top: 26px; }
+.offline-note { margin-bottom: 6px; }
+.support { margin-top: 26px; padding: 24px 20px 20px; background: var(--accent-soft); }
+.support h2 { margin: 0; font-family: var(--serif); font-size: 1.5rem; line-height: 1.15; letter-spacing: -.02em; }
+.support p { margin: 8px 0 18px; font-size: .95rem; }
+.support .btn { width: 100%; }
+.support .btn + .btn { margin-top: 10px; background: var(--card); }
+.support svg { width: 18px; height: 18px; }
 .foot { display: flex; align-items: center; justify-content: center; gap: 9px; margin: 28px 0 4px; color: var(--muted); font-size: .85rem; }
 .foot .logo { width: 26px; height: 26px; border-radius: 8px; }
 

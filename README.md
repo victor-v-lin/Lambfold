@@ -13,7 +13,7 @@ Picture-book Bible stories, prayers and memory verses for kids and families. Mob
 - `js/config.js`: the vLin Labs apps and the support links, the same block as in every app
 - `js/data.js`: what a family saves, and how copies from two devices are combined
 - `js/auth.js`, `js/firebase-config.js`: parent sign-in and syncing
-- `sw.js`: offline cache. Stories work offline (without the recorded voice); Bible books are kept once opened
+- `sw.js`: offline cache. Stories work offline (without the recorded voice); Bible books are kept once opened, or all at once with Download under Grown-ups
 
 After changing a story, run `python3 tools/check.py`. It stops if anything inside quotation marks isn't word for word in that story's Bible passage.
 

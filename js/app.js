@@ -314,6 +314,39 @@
       <h1 class="chapter">${b === 19 && !zh() ? 'Psalm' : bookName(b)} ${c}</h1><div class="scripture" id="chapterText" ${vlang()}></div>
       <div class="pair turn"><button type="button" class="btn" data-act="turn" data-v="-1"${b === 1 && c === 1 ? ' disabled' : ''}>${icon('back')} ${L('Before', '上一章')}</button><button type="button" class="btn" data-act="turn" data-v="1"${b === 66 && c === 22 ? ' disabled' : ''}>${L('Next', '下一章')} ${icon('next')}</button></div>`;
   }
+  /* whole Bibles kept on the device, in the same cache that sw.js reads */
+  const SHELF = 'lambfold-bible-1', shelf = { saved: new Set(), busy: '', percent: 0 };
+  const files = t => BOOKS.map((_, i) => `data/${t}/${i + 1}.json`);
+  const shelfRows = () => [['bsb', L('English Bible (BSB)', '英文聖經 (BSB)')], ['cuv', L('Chinese Bible (和合本)', '中文聖經（和合本）')]].map(([t, name]) => `<div class="setting"><span>${name}</span>${
+    shelf.saved.has(t) ? `<p class="ready">${icon('check')} ${L('Ready', '可離線閱讀')}</p>`
+    : `<button type="button" class="btn small" data-act="download" data-v="${t}" aria-label="${L('Download', '下載')} ${name}" ${shelf.busy ? 'disabled' : ''}>${shelf.busy === t ? L('Downloading…', '下載中…') + ` ${shelf.percent}%` : L('Download', '下載')}</button>`}</div>`).join('');
+  const drawShelf = () => { const el = $('#shelf'); if (el) el.innerHTML = shelfRows(); };
+  async function checkShelf() {
+    if (!('caches' in window)) return;
+    try {
+      const have = new Set((await (await caches.open(SHELF)).keys()).map(r => new URL(r.url).pathname));
+      for (const t of ['bsb', 'cuv']) if (files(t).every(f => have.has(new URL(f, location.href).pathname))) shelf.saved.add(t); else shelf.saved.delete(t);
+    } catch (_) { return; }
+    drawShelf();
+  }
+  async function download(t) {
+    if (shelf.busy) return;
+    Object.assign(shelf, { busy: t, percent: 0 }); drawShelf();
+    try {
+      const cache = await caches.open(SHELF), list = files(t);
+      let next = 0, n = 0;
+      await Promise.all(Array.from({ length: 6 }, async () => {
+        while (next < list.length) {
+          const url = list[next++];
+          if (!await cache.match(url)) { const r = await fetch(url); if (!r.ok) throw r; await cache.put(url, r); }
+          shelf.percent = Math.round(++n / list.length * 100); drawShelf();
+        }
+      }));
+      shelf.saved.add(t);
+      navigator.storage?.persist?.().catch(() => {});
+    } catch (_) { toast(L('Download stopped. Please try again.', '下載中斷，請再試一次。')); }
+    shelf.busy = ''; drawShelf();
+  }
   async function fillChapter() {
     const [b, c] = state.place, t = state.trans, el = $('#chapterText');
     try { const d = await load(t, b); if (el.isConnected) el.innerHTML = versesHtml(d[c - 1]); } catch (_) { if (el.isConnected) el.innerHTML = offline(); }
@@ -353,6 +386,7 @@
         <div class="setting"><span>${L('Text size', '文字大小')}</span>${seg('size', state.size, [['s', L('Small', '小')], ['m', L('Medium', '中')], ['l', L('Large', '大')]])}</div>
         ${canRead ? `<div class="setting"><span>${L('Read-aloud speed', '朗讀速度')}</span>${seg('pace', state.pace, [['slow', L('Gentle', '慢慢讀')], ['normal', L('Normal', '一般')]])}</div>` : ''}
       </section>
+      ${'caches' in window ? `<h2>${L('Read offline', '離線閱讀')}</h2><section class="card"><p class="sub offline-note">${L('The stories already work without internet. Download a whole Bible to read that anywhere too.', '故事沒有網路也能讀。下載整本聖經後，也能隨時隨地讀。')}</p><div id="shelf">${shelfRows()}</div></section>` : ''}
       <h2>${L('For parents', '給家長')}</h2>
       ${window.PARENTS.map(([q, t]) => `<details class="card"><summary>${T(q)} ${icon('chev')}</summary><div class="more"><p>${T(t)}</p></div></details>`).join('')}
       ${iphone ? `<h2>${L('Add to your Home Screen', '加入主畫面')}</h2><section class="card"><p class="sub">${L('In Safari, tap Share, then Add to Home Screen. Lambfold opens full screen like an app.', '在 Safari 點「分享」，再點「加入主畫面」。Lambfold 就會像 App 一樣全螢幕開啟。')}</p></section>` : ''}
@@ -364,10 +398,9 @@
       <section class="card stack"><p class="sub">${signedIn ? L('No ads. Your family’s progress and prayers are saved to your account, and only you can open them in the app.', '沒有廣告。全家的進度和禱告都存在你的帳號裡，在應用中只有你能打開。') : L('No ads. Progress and prayers stay on this device unless you sign in.', '沒有廣告。除非你登入，否則進度和禱告只存在這部裝置上。')}</p><button type="button" class="btn danger wide" data-act="reset">${L('Erase progress and prayers', '清除進度與禱告')}</button></section>
       <details class="card about"><summary>${L('About Lambfold', '關於 Lambfold')} ${icon('chev')}</summary><div class="more stack">
         <p class="sub">${L('Lambfold is made by', 'Lambfold 製作：')} ${a('https://victor-v-lin.github.io/vLin-Labs/', 'vLin Labs')}${L('.', '。')}</p>
-        <p class="sub">${L('Stories and pictures by vLin Labs. The reading voice is computer-made, with Kokoro. Bible text: Berean Standard Bible and Chinese Union Version, both public domain.', '故事與圖畫：vLin Labs。朗讀是由電腦（Kokoro）合成的聲音。聖經經文：Berean Standard Bible 與和合本，皆為公有領域。')}</p>
-        <p class="sub">${L('Lambfold is free. If it helps your family, you can support vLin Labs.', 'Lambfold 完全免費。如果對你的家庭有幫助，可以支持 vLin Labs。')}</p>
-        <a class="btn wide" href="${SUPPORT.venmo}" target="_blank" rel="noopener">${icon('heart')} ${L('Support on Venmo', '用 Venmo 支持')}</a>
-        <p class="sub center">${L('or', '或')} ${a(SUPPORT.github, 'GitHub Sponsors')}</p></div></details>
+        <p class="sub">${L('Stories and pictures by vLin Labs. The reading voice is computer-made, with Kokoro. Bible text: Berean Standard Bible and Chinese Union Version, both public domain.', '故事與圖畫：vLin Labs。朗讀是由電腦（Kokoro）合成的聲音。聖經經文：Berean Standard Bible 與和合本，皆為公有領域。')}</p></div></details>
+      <section class="card support"><h2>${L('Support Lambfold', '支持 Lambfold')}</h2><p>${L('Lambfold is free to use. If it has helped your family, a gift of any size helps us keep making it better.', 'Lambfold 完全免費。如果對你的家庭有幫助，歡迎奉上任何金額，幫助我們把它做得更好。')}</p>
+        <a class="btn primary" href="${SUPPORT.venmo}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/></svg> ${L('Support on Venmo', '用 Venmo 支持')}</a><a class="btn" href="${SUPPORT.github}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg> GitHub Sponsors</a></section>
       <p class="foot"><svg class="logo" viewBox="0 0 512 512" aria-hidden="true">${LOGO}</svg>Lambfold by vLin Labs, © 2026</p>`;
   }
 
@@ -519,6 +552,7 @@
     at = route.name === 'story' ? seen['page' + route.arg] || 0 : 0; hidden = new Set();
     if (route.name === 'story') delete seen['page' + route.arg];
     render();
+    if (route.name === 'grown-ups') checkShelf();
     if (route.name === 'grown-ups' || route.name === 'sign-in') auth.load?.();
     app.classList.remove('enter'); void app.offsetWidth; app.classList.add('enter');
     window.scrollTo(0, ['tonight', 'stories', 'pray', 'verses', 'grown-ups'].includes(route.name) ? seen[k(route)] || 0 : 0);
@@ -585,6 +619,7 @@
     know: v => { toggle('known', v); redraw(); if (state.known.includes(v)) toast(L('Well done! A star for you.', '太棒了！送你一顆星星。')); },
     turn: v => { let [b, c] = state.place; c += +v; if (c < 1) { b--; c = BOOKS[b - 1][2]; } else if (c > BOOKS[b - 1][2]) { b++; c = 1; } setPlace(b, c); },
     reset: () => openSheet(L('Erase everything?', '全部清除？'), `<p class="sub">${signedIn ? L('Read stories, favorites, learned verses and your prayer list will be erased from your account and all your devices. This can’t be undone.', '讀過的故事、最愛、背起的經文和禱告清單，都會從你的帳號和所有裝置上清除，無法復原。') : L('Read stories, favorites, learned verses and your prayer list will be gone from this device. This can’t be undone.', '讀過的故事、最愛、背起的經文和禱告清單都會從這部裝置刪除，無法復原。')}</p><div class="pair"><button type="button" class="btn" data-act="shut">${L('Keep them', '保留')}</button><button type="button" class="btn danger" data-act="wipe">${L('Erase', '清除')}</button></div>`),
+    download,
     authMode: v => { form.email = $('#authEmail')?.value.trim() || form.email; form.mode = v; render(); },
     google: () => authStep(() => auth.google()),
     retryAuth: () => { auth.status = 'loading'; render(); auth.load(); },
