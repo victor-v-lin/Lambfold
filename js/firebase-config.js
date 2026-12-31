@@ -4,5 +4,6 @@
 window.LAMBFOLD_FIREBASE = {
   apiKey: 'AIzaSyD_CiPknKkEIpnDzDlQUPzX5N9OeJQyClY',
   authDomain: 'vlin-630d0.firebaseapp.com',
-  projectId: 'vlin-630d0'
+  projectId: 'vlin-630d0',
+  appId: '1:601965684490:web:5fa83cdab909f1059ebcf3'
 };
