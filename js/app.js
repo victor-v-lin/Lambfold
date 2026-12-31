@@ -143,7 +143,7 @@
   const backBtn = () => `<button type="button" class="round" data-act="back" aria-label="${L('Back', '返回')}">${icon('back')}</button>`;
   const title = (h, s, right = '') => `<header class="head"><div><h1>${h}</h1><p class="sub">${s}</p></div>${right}</header>`;
   const inner = (h, s = '') => `<header class="head">${backBtn()}</header><h1>${h}</h1>${s ? `<p class="sub lead">${s}</p>` : '<p class="lead"></p>'}`;
-  const listenBtn = id => 'speechSynthesis' in window ? `<button type="button" class="btn small" data-act="say" data-v="${id}">${icon('play')} ${L('Listen', '聽一聽')}</button>` : '';
+  const listenBtn = id => canRead ? `<button type="button" class="btn small" data-act="say" data-v="${id}">${icon('play')} ${L('Listen', '聽一聽')}</button>` : '';
   const art = (id, i) => ART.draw(byId.get(id).pages[i][0]());
   const cover = s => art(s.id, s.cover);
 
@@ -351,7 +351,7 @@
         <div class="setting"><span>${L('Bible version', '聖經譯本')}</span>${seg('trans', state.trans, [['bsb', 'BSB'], ['cuv', '和合本']])}</div>
         <div class="setting"><span>${L('Appearance', '外觀')}</span>${seg('theme', state.theme, [['auto', L('Auto', '自動')], ['light', L('Light', '淺色')], ['dark', L('Dark', '深色')]])}</div>
         <div class="setting"><span>${L('Text size', '文字大小')}</span>${seg('size', state.size, [['s', L('Small', '小')], ['m', L('Medium', '中')], ['l', L('Large', '大')]])}</div>
-        ${'speechSynthesis' in window ? `<div class="setting"><span>${L('Read-aloud speed', '朗讀速度')}</span>${seg('pace', state.pace, [['slow', L('Gentle', '慢慢讀')], ['normal', L('Normal', '一般')]])}</div>` : ''}
+        ${canRead ? `<div class="setting"><span>${L('Read-aloud speed', '朗讀速度')}</span>${seg('pace', state.pace, [['slow', L('Gentle', '慢慢讀')], ['normal', L('Normal', '一般')]])}</div>` : ''}
       </section>
       <h2>${L('For parents', '給家長')}</h2>
       ${window.PARENTS.map(([q, t]) => `<details class="card"><summary>${T(q)} ${icon('chev')}</summary><div class="more"><p>${T(t)}</p></div></details>`).join('')}
@@ -361,7 +361,8 @@
       <h2>${L('Your data', '你的資料')}</h2>
       <section class="card stack"><p class="sub">${signedIn ? L('No ads. Your family’s progress and prayers are saved to your account, and only you can open them in the app.', '沒有廣告。全家的進度和禱告都存在你的帳號裡，在應用中只有你能打開。') : L('No ads. Progress and prayers stay on this device unless you sign in.', '沒有廣告。除非你登入，否則進度和禱告只存在這部裝置上。')}</p><button type="button" class="btn danger wide" data-act="reset">${L('Erase progress and prayers', '清除進度與禱告')}</button></section>
       <details class="card about"><summary>${L('About Lambfold', '關於 Lambfold')} ${icon('chev')}</summary><div class="more stack">
-        <p class="sub">${L('Stories and pictures by vLin. Bible text: Berean Standard Bible and Chinese Union Version, both public domain.', '故事與圖畫：vLin。聖經經文：Berean Standard Bible 與和合本，皆為公有領域。')}</p>
+        <p class="sub">${L('Lambfold is one of the vLin apps, made by', 'Lambfold 是 vLin 應用之一，製作：')} ${a('https://victor-v-lin.github.io/vLin-Labs/', 'vLin Labs')}${L('.', '。')}</p>
+        <p class="sub">${L('Stories and pictures by vLin. The reading voice is computer-made, with Kokoro. Bible text: Berean Standard Bible and Chinese Union Version, both public domain.', '故事與圖畫：vLin。朗讀是由電腦（Kokoro）合成的聲音。聖經經文：Berean Standard Bible 與和合本，皆為公有領域。')}</p>
         <p class="sub">${L('Lambfold is free. If it helps your family, you can support vLin.', 'Lambfold 完全免費。如果對你的家庭有幫助，可以支持 vLin。')}</p>
         <a class="btn wide" href="${SUPPORT.venmo}" target="_blank" rel="noopener">${icon('heart')} ${L('Support on Venmo', '用 Venmo 支持')}</a>
         <p class="sub center">${L('or', '或')} ${a(SUPPORT.github, 'GitHub Sponsors')}</p></div></details>
@@ -419,14 +420,33 @@
   sheet.addEventListener('click', e => { if (e.target === sheet) sheet.close(); });
 
   /* ---------- reading aloud ---------- */
+  // Stories, prayers and verses have recordings in a natural voice. Anything without one (a prayer someone made,
+  // or no internet) is read by the device's own voice instead.
   const voice = { on: false, turning: false, run: 0 };
-  function hush() { voice.on = false; voice.run++; if ('speechSynthesis' in window) speechSynthesis.cancel(); drawVoice(); }
+  const RECORDED = new Set(window.VOICE || []);
+  const player = new Audio(); // One player for everything: phones let a player that was started by a tap go on by itself.
+  player.preload = 'auto';
+  const canRead = RECORDED.size > 0 || 'speechSynthesis' in window;
+  const clip = (text, lang) => { const k = Data.voiceKey(lang, text); return RECORDED.has(k) ? `audio/${k}.mp3` : ''; };
+  function hush() { voice.on = false; voice.run++; player.pause(); if ('speechSynthesis' in window) speechSynthesis.cancel(); drawVoice(); }
+  function speak(text, lang, then) {
+    const url = clip(text, lang), run = ++voice.run;
+    player.pause();
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    if (!url) return deviceVoice(text, lang, then);
+    const fallBack = () => { if (run === voice.run) deviceVoice(text, lang, then); };
+    player.onended = () => { if (run === voice.run) then?.(); };
+    player.onerror = fallBack;
+    player.src = url;
+    player.defaultPlaybackRate = player.playbackRate = state.pace === 'slow' ? 1 : 1.15; // The recordings are already gentle.
+    player.play().catch(e => { if (e.name !== 'AbortError' && !player.error) fallBack(); });
+  }
   function drawVoice() {
     const b = $('[data-act="listen"]', dock);
     if (b) b.innerHTML = voice.on ? `${icon('stop')} ${L('Stop', '停止')}` : `${icon('play')} ${L('Read to me', '讀給我聽')}`;
   }
-  function speak(text, lang, then) {
-    if (!('speechSynthesis' in window)) return;
+  function deviceVoice(text, lang, then) {
+    if (!('speechSynthesis' in window)) { voice.on = false; drawVoice(); toast(L('Connect to the internet to listen', '請連上網路再聽')); return; }
     const run = ++voice.run, tag = lang === 'zh' ? 'zh-TW' : 'en-US';
     speechSynthesis.cancel();
     const all = speechSynthesis.getVoices().filter(v => v.lang.replace('_', '-').toLowerCase().startsWith(lang));
@@ -447,6 +467,7 @@
   function readPage() {
     const s = byId.get(route.arg); if (!s) return hush();
     const vl = state.trans === 'cuv' ? 'zh' : 'en';
+    if (at < 5) { const next = clip(storyText(s, at), state.lang); if (next) fetch(next).catch(() => {}); } // Ready before the page turns.
     const turn = () => { if (!voice.on) return; if (at >= 5) return hush(); voice.turning = true; goPage(at + 1); setTimeout(() => { voice.turning = false; if (voice.on) readPage(); }, 750); };
     if (at === 0) speak(T(s.t) + L('.', '。'), state.lang, turn);
     else if (at <= 5) speak(storyText(s, at - 1), state.lang, turn);
@@ -474,7 +495,7 @@
     dock.hidden = name === 'goodnight';
     dock.setAttribute('aria-label', L('Main', '主選單'));
     if (name === 'story') {
-      dock.innerHTML = `<button type="button" data-act="prev" aria-label="${L('Page before', '上一頁')}">${icon('back')}</button>${'speechSynthesis' in window ? '<button type="button" class="main" data-act="listen"></button>' : '<span class="grow"></span>'}<button type="button" data-act="next" aria-label="${L('Next page', '下一頁')}">${icon('next')}</button>`;
+      dock.innerHTML = `<button type="button" data-act="prev" aria-label="${L('Page before', '上一頁')}">${icon('back')}</button>${canRead ? '<button type="button" class="main" data-act="listen"></button>' : '<span class="grow"></span>'}<button type="button" data-act="next" aria-label="${L('Next page', '下一頁')}">${icon('next')}</button>`;
       drawVoice();
       goPage(at, false);
       let wait;

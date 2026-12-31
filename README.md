@@ -1,6 +1,6 @@
 # Lambfold
 
-Picture-book Bible stories, prayers and memory verses for kids and families. Mobile web/iOS app developed by vLin Labs.
+Picture-book Bible stories, prayers and memory verses for kids and families. Mobile web/iOS app developed by [vLin Labs](https://victor-v-lin.github.io/vLin-Labs/).
 
 22 illustrated stories in two reading levels, read-aloud, prayers, memory verses, the gospel in six pictures, and the whole Bible in the BSB and 和合本. English and Traditional Chinese. Part of the vLin family of apps. Plain HTML, CSS and JavaScript; no build step.
 
@@ -8,11 +8,12 @@ Picture-book Bible stories, prayers and memory verses for kids and families. Mob
 - `js/art.js`: the pictures, all drawn in code
 - `js/lessons.js`: how to pray, prayers, the good news and help for parents
 - `js/verses.js`: verse text, built by `tools/check.py`. Don't edit it by hand
+- `audio/`, `js/voice.js`: the reading voice, 642 recordings in English and Mandarin made with Kokoro. Each is named after its words, so a line you change is read by the device's own voice until you record it again (`tools/lines.js`, `tools/record.py`)
 - `js/books.js`, `data/`: Bible book names and text, one file per book
 - `js/config.js`: the vLin apps and the support links, the same block as in every app
 - `js/data.js`: what a family saves, and how copies from two devices are combined
 - `js/auth.js`, `js/firebase-config.js`: parent sign-in and syncing
-- `sw.js`: offline cache. Stories work offline; Bible books are kept once opened
+- `sw.js`: offline cache. Stories work offline (without the recorded voice); Bible books are kept once opened
 
 After changing a story, run `python3 tools/check.py`. It stops if anything inside quotation marks isn't word for word in that story's Bible passage.
 

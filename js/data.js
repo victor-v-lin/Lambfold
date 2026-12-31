@@ -32,5 +32,13 @@ window.LambData = (() => {
   }
   const flat = d => JSON.stringify([...KINDS, 'prayers'].map(k => Object.entries(d[k]).sort((m, n) => m[0] < n[0] ? -1 : 1).map(([key, x]) => [key, Array.isArray(x) ? x : [x.text ?? null, x.done ?? 0, x.gone ?? 0, x.at]])));
   const same = (x, y) => flat(clean(x)) === flat(clean(y));
-  return { clean, merge, same, MAX };
+  // Names a recording after its words (cyrb53, public domain).
+  function voiceKey(lang, text) {
+    let a = 0xdeadbeef, b = 0x41c6ce57;
+    for (const ch of lang + text) { const c = ch.codePointAt(0); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+    a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+    b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+    return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
+  }
+  return { clean, merge, same, voiceKey, MAX };
 })();
