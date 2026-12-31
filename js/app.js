@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const { STORIES, VERSES, BOOKS, ART } = window;
-  const { APPS, SUPPORT, appIcon } = window.VLIN, Data = window.LambData;
+  const { LABS, LOGO, SUPPORT, appIcon } = window.VLIN, Data = window.LambData;
   const byId = new Map(STORIES.map(s => [s.id, s]));
   const $ = (sel, el = document) => el.querySelector(sel);
   const app = $('#app'), dock = $('#dock'), sheet = $('#sheet');
@@ -179,7 +179,7 @@
   function tonight() {
     const s = nextStory(), v = STORIES[(Math.floor(Date.now() / 864e5) * 5) % STORIES.length];
     const night = new Date().getHours() >= 18 || new Date().getHours() < 5;
-    return title(greeting(), L('One story, one prayer, good night.', '一個故事，一個禱告，晚安。'), `<div class="brand"><svg class="logo" viewBox="0 0 512 512" aria-hidden="true">${APPS.find(a => a.name === 'Lambfold').icon}</svg>Lambfold</div>`) + `
+    return title(greeting(), L('One story, one prayer, good night.', '一個故事，一個禱告，晚安。'), `<div class="brand"><svg class="logo" viewBox="0 0 512 512" aria-hidden="true">${LOGO}</svg>Lambfold</div>`) + `
       <a class="feature" href="#story-${s.id}">${cover(s)}<span class="cap"><small>${night ? L('Tonight’s story', '今晚的故事') : L('Today’s story', '今天的故事')}</small><strong>${T(s.t)}</strong><span class="btn primary">${icon('book')} ${L('Read together', '一起讀')}</span></span></a>
       <h2>${L('Your sheep', '你的小羊')}</h2>
       <a class="card pic" href="#stories">${fold()}<p>${foldLine()}</p></a>
@@ -356,8 +356,10 @@
       <h2>${L('For parents', '給家長')}</h2>
       ${window.PARENTS.map(([q, t]) => `<details class="card"><summary>${T(q)} ${icon('chev')}</summary><div class="more"><p>${T(t)}</p></div></details>`).join('')}
       ${iphone ? `<h2>${L('Add to your Home Screen', '加入主畫面')}</h2><section class="card"><p class="sub">${L('In Safari, tap Share, then Add to Home Screen. Lambfold opens full screen like an app.', '在 Safari 點「分享」，再點「加入主畫面」。Lambfold 就會像 App 一樣全螢幕開啟。')}</p></section>` : ''}
-      <h2>${L('More from vLin', '更多 vLin 作品')}</h2>
-      ${APPS.filter(x => x.name !== 'Lambfold').map(x => `<a class="row" target="_blank" rel="noopener" href="${x.url}">${appIcon(x)}<span class="grow"><b>${x.name}</b><span class="sub">${zh() ? ABOUT_ZH[x.name] || x.about : x.about}</span></span>${icon('out')}</a>`).join('')}
+      <h2>${L('Help us improve', '幫助我們做得更好')}</h2>
+      <section class="card stack"><p class="sub">${L('Have ideas to make the app better? Share your feedback and contact us at', '有讓這個應用更好的想法嗎？歡迎分享你的意見，聯絡我們：')} <a href="mailto:${LABS.email}?subject=Lambfold%20feedback">${LABS.email}</a></p><a class="btn wide" href="mailto:${LABS.email}?subject=Lambfold%20feedback">${L('Share feedback', '分享意見')}</a></section>
+      <h2>${L('More from vLin Labs', '更多 vLin Labs 作品')}</h2>
+      <a class="row" target="_blank" rel="noopener" href="${LABS.url}">${appIcon(LABS)}<span class="grow"><b>vLin Labs</b><span class="sub">${L('See all our apps', '看看我們所有的應用')}</span></span>${icon('out')}</a>
       <h2>${L('Your data', '你的資料')}</h2>
       <section class="card stack"><p class="sub">${signedIn ? L('No ads. Your family’s progress and prayers are saved to your account, and only you can open them in the app.', '沒有廣告。全家的進度和禱告都存在你的帳號裡，在應用中只有你能打開。') : L('No ads. Progress and prayers stay on this device unless you sign in.', '沒有廣告。除非你登入，否則進度和禱告只存在這部裝置上。')}</p><button type="button" class="btn danger wide" data-act="reset">${L('Erase progress and prayers', '清除進度與禱告')}</button></section>
       <details class="card about"><summary>${L('About Lambfold', '關於 Lambfold')} ${icon('chev')}</summary><div class="more stack">
@@ -366,9 +368,8 @@
         <p class="sub">${L('Lambfold is free. If it helps your family, you can support vLin.', 'Lambfold 完全免費。如果對你的家庭有幫助，可以支持 vLin。')}</p>
         <a class="btn wide" href="${SUPPORT.venmo}" target="_blank" rel="noopener">${icon('heart')} ${L('Support on Venmo', '用 Venmo 支持')}</a>
         <p class="sub center">${L('or', '或')} ${a(SUPPORT.github, 'GitHub Sponsors')}</p></div></details>
-      <p class="foot"><svg class="logo" viewBox="0 0 512 512" aria-hidden="true">${APPS.find(x => x.name === 'Lambfold').icon}</svg>Lambfold by vLin, © 2026</p>`;
+      <p class="foot"><svg class="logo" viewBox="0 0 512 512" aria-hidden="true">${LOGO}</svg>Lambfold by vLin, © 2026</p>`;
   }
-  const ABOUT_ZH = { Cedar: '輕鬆讀聖經故事與整本聖經', Altar: '和朋友、家人一起禱告', Deeper: '讓對話更深入的話題卡', Write: '安靜又快速的筆記', FirstIndex: '從零開始學投資', Say: '和朋友安靜聊天', Brief: '幾分鐘看完新聞與市場' };
 
   /* account, for grown-ups */
   const form = { mode: 'in', email: '' };
