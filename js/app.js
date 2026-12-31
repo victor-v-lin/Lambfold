@@ -363,12 +363,12 @@
       <h2>${L('Your data', '你的資料')}</h2>
       <section class="card stack"><p class="sub">${signedIn ? L('No ads. Your family’s progress and prayers are saved to your account, and only you can open them in the app.', '沒有廣告。全家的進度和禱告都存在你的帳號裡，在應用中只有你能打開。') : L('No ads. Progress and prayers stay on this device unless you sign in.', '沒有廣告。除非你登入，否則進度和禱告只存在這部裝置上。')}</p><button type="button" class="btn danger wide" data-act="reset">${L('Erase progress and prayers', '清除進度與禱告')}</button></section>
       <details class="card about"><summary>${L('About Lambfold', '關於 Lambfold')} ${icon('chev')}</summary><div class="more stack">
-        <p class="sub">${L('Lambfold is one of the vLin apps, made by', 'Lambfold 是 vLin 應用之一，製作：')} ${a('https://victor-v-lin.github.io/vLin-Labs/', 'vLin Labs')}${L('.', '。')}</p>
-        <p class="sub">${L('Stories and pictures by vLin. The reading voice is computer-made, with Kokoro. Bible text: Berean Standard Bible and Chinese Union Version, both public domain.', '故事與圖畫：vLin。朗讀是由電腦（Kokoro）合成的聲音。聖經經文：Berean Standard Bible 與和合本，皆為公有領域。')}</p>
-        <p class="sub">${L('Lambfold is free. If it helps your family, you can support vLin.', 'Lambfold 完全免費。如果對你的家庭有幫助，可以支持 vLin。')}</p>
+        <p class="sub">${L('Lambfold is made by', 'Lambfold 製作：')} ${a('https://victor-v-lin.github.io/vLin-Labs/', 'vLin Labs')}${L('.', '。')}</p>
+        <p class="sub">${L('Stories and pictures by vLin Labs. The reading voice is computer-made, with Kokoro. Bible text: Berean Standard Bible and Chinese Union Version, both public domain.', '故事與圖畫：vLin Labs。朗讀是由電腦（Kokoro）合成的聲音。聖經經文：Berean Standard Bible 與和合本，皆為公有領域。')}</p>
+        <p class="sub">${L('Lambfold is free. If it helps your family, you can support vLin Labs.', 'Lambfold 完全免費。如果對你的家庭有幫助，可以支持 vLin Labs。')}</p>
         <a class="btn wide" href="${SUPPORT.venmo}" target="_blank" rel="noopener">${icon('heart')} ${L('Support on Venmo', '用 Venmo 支持')}</a>
         <p class="sub center">${L('or', '或')} ${a(SUPPORT.github, 'GitHub Sponsors')}</p></div></details>
-      <p class="foot"><svg class="logo" viewBox="0 0 512 512" aria-hidden="true">${LOGO}</svg>Lambfold by vLin, © 2026</p>`;
+      <p class="foot"><svg class="logo" viewBox="0 0 512 512" aria-hidden="true">${LOGO}</svg>Lambfold by vLin Labs, © 2026</p>`;
   }
 
   /* account, for grown-ups */
@@ -384,7 +384,7 @@
         <p id="syncState" role="status">${syncLine()}</p><button type="button" class="btn wide" data-act="signOut">${L('Sign out', '登出')}</button>`
       : auth.status === 'loading' ? `<p class="sub">${L('Checking your account…', '正在確認帳號……')}</p>`
       : auth.status === 'offline' ? `<p class="sub">${L('Connect to the internet to sign in.', '請連上網路再登入。')}</p><button type="button" class="btn wide" data-act="retryAuth">${L('Try again', '再試一次')}</button>`
-      : `<p class="sub">${L('Optional. Keeps your family’s stories, verses and prayers on all your devices. The same account works in the other vLin apps.', '可以不登入。登入後，全家的故事進度、經文和禱告會同步到你的每部裝置。同一個帳號也能用在其他 vLin 應用。')}</p><a class="btn primary wide" href="#sign-in">${L('Sign in or create account', '登入或建立帳號')}</a>`}</section>`;
+      : `<p class="sub">${L('Optional. Keeps your family’s stories, verses and prayers on all your devices. The same account works in the other vLin Labs apps.', '可以不登入。登入後，全家的故事進度、經文和禱告會同步到你的每部裝置。同一個帳號也能用在其他 vLin Labs 應用。')}</p><a class="btn primary wide" href="#sign-in">${L('Sign in or create account', '登入或建立帳號')}</a>`}</section>`;
   }
   function signin() {
     const m = form.mode, swap = (v, t) => `<button type="button" class="link" data-act="authMode" data-v="${v}">${t}</button>`;
