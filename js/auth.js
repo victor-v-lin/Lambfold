@@ -24,7 +24,7 @@
         auth = sdk.getAuth(app);
         auth.languageCode = document.documentElement.lang.startsWith('zh') ? 'zh-TW' : 'en'; // Language of the emails it sends.
         sdk.onAuthStateChanged(auth, user => {
-          api.user = user && { uid: user.uid, name: user.displayName || '', email: user.email || '', photo: user.photoURL || '' };
+          api.user = user && { uid: user.uid, name: user.displayName || '', email: user.email || '', photo: user.photoURL || '', verified: user.emailVerified };
           api.status = 'ready';
           announce();
         });
@@ -81,14 +81,18 @@
 
   // Reads this family's Lambfold data, lets merge() decide what to store, and writes it in one step.
   // It lives at users/{uid} in the field "lambfold". Cedar, Altar and Deeper use other fields of the same record, so only that field is written.
+  // What it holds is locked on this device first (see lock.js).
   api.exchange = async (uid, merge) => {
     const fs = await import(SDK + 'firebase-firestore-lite.js');
     store ||= fs.getFirestore(app);
     const ref = fs.doc(store, 'users', uid);
+    if (!VLock.isOpen) await VLock.check();
+    if (!VLock.isOpen) throw Object.assign(new Error('locked'), { code: 'locked' });
     await fs.runTransaction(store, async tx => {
       if (auth.currentUser?.uid !== uid) throw new Error('signed out');
-      const next = merge((await tx.get(ref)).data()?.lambfold);
-      if (next) tx.set(ref, { lambfold: next }, { mergeFields: ['lambfold'] });
+      const kept = (await tx.get(ref)).data()?.lambfold, stored = await VLock.unpack('lambfold', kept) ?? undefined;
+      const next = merge(stored) || (kept && !kept.e ? stored : null); // Anything still readable is locked now.
+      if (next) tx.set(ref, { lambfold: await VLock.pack('lambfold', next, fs.Bytes) }, { mergeFields: ['lambfold'] });
     });
   };
 

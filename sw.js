@@ -1,9 +1,9 @@
 // Raise V here and every ?v= in index.html together when any file changes.
-const V = 8;
+const V = 9;
 const CACHE = `lambfold-v${V}`;
 const BIBLE = 'lambfold-bible-1'; // Kept between app updates.
 const ASSETS = ['./', `manifest.webmanifest?v=${V}`, 'icons/icon.svg', `icons/home-180.png?v=${V}`,
-  ...['css/app.css', 'js/config.js', 'js/art.js', 'js/stories-ot.js', 'js/stories-nt.js', 'js/lessons.js', 'js/verses.js', 'js/voice.js', 'js/books.js', 'js/data.js', 'js/firebase-config.js', 'js/auth.js', 'js/notify.js', 'js/app.js'].map(f => `${f}?v=${V}`)];
+  ...['css/app.css', 'js/config.js', 'js/art.js', 'js/stories-ot.js', 'js/stories-nt.js', 'js/lessons.js', 'js/verses.js', 'js/voice.js', 'js/books.js', 'js/data.js', 'js/firebase-config.js', 'js/lock.js', 'js/auth.js', 'js/notify.js', 'js/app.js'].map(f => `${f}?v=${V}`)];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
@@ -35,6 +35,7 @@ async function page(request) {
 }
 
 self.addEventListener('fetch', e => {
+  if (new URL(e.request.url).pathname.endsWith('/privacy.html')) return; // A page of its own, always read fresh.
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin || !url.href.startsWith(registration.scope)) return;
   if (url.href.startsWith(registration.scope + 'audio/')) return; // Safari asks for sound in pieces, which only the server can answer.

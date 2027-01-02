@@ -52,11 +52,11 @@
   const auth = window.LambAuth || { enabled: false };
   const sync = { status: 'busy', busy: false, again: false, timer: 0, last: 0, stale: false };
   const syncText = () => ({ ok: L('Synced to your account', '已同步到你的帳號'), busy: L('Syncing…', '同步中……'), waiting: L('Waiting for a connection. Your changes are safe on this device.', '正在等待網路連線。你的變更已存在這部裝置上。'), denied: L('Your account isn’t accepting changes yet. They are safe on this device.', '你的帳號暫時無法儲存變更，不過都已存在這部裝置上。') })[sync.status];
-  const syncLine = () => sync.status === 'ok' ? `<span class="ready">${icon('check')} ${syncText()}</span>` : `<span class="sub">${syncText()}</span>`;
+  const syncLine = () => VLock.status() ? `<span class="sub">${VLock.status()}</span>` : sync.status === 'ok' ? `<span class="ready">${icon('check')} ${VLock.done()}</span>` : `<span class="sub">${syncText()}</span>`;
   function setSync(v) { sync.status = v; const el = $('#syncState'); if (el) el.innerHTML = syncLine(); }
   function queueSync(wait = 1500) { if (!auth.user) return; clearTimeout(sync.timer); sync.timer = setTimeout(syncNow, wait); }
   async function syncNow() {
-    if (!auth.user) return;
+    if (!auth.user || !VLock.isOpen) return;
     clearTimeout(sync.timer);
     if (sync.busy) { sync.again = true; return; }
     sync.busy = true; sync.again = false;
@@ -101,8 +101,10 @@
     }
     owner = uid; write('owner', uid);
   }
+  VLock.onchange = () => { if (auth.user) syncNow(); if (route.name === 'grown-ups') refresh(); };
+  VLock.onleave = () => { clearTimeout(sync.timer); auth.user = null; };
   window.addEventListener('lambfold-auth', () => {
-    if (auth.status === 'ready') VNotify.user(auth.user && { uid: auth.user.uid, token: auth.token });
+    if (auth.status === 'ready') { VNotify.user(auth.user && { uid: auth.user.uid, token: auth.token }); VLock.user(auth.user && { uid: auth.user.uid, email: auth.user.email, name: auth.user.name, verified: auth.user.verified, token: auth.token }); }
     if (auth.status === 'ready') { signedIn = Boolean(auth.user); write('signed', signedIn ? '1' : ''); }
     if (auth.user) { claim(auth.user.uid); setSync('busy'); syncNow(); }
     if (route.name === 'sign-in' && auth.user) { toast(L('You’re signed in', '已登入')); location.hash = 'grown-ups'; } else if (route.name === 'grown-ups') refresh();
@@ -402,7 +404,7 @@
       <h2>${L('More from vLin Labs', '更多 vLin Labs 作品')}</h2>
       <a class="row" target="_blank" rel="noopener" href="${LABS.url}">${appIcon(LABS)}<span class="grow"><b>vLin Labs</b><span class="sub">${L('See all our apps', '看看我們所有的應用')}</span></span>${icon('out')}</a>
       <h2>${L('Your data', '你的資料')}</h2>
-      <section class="card stack"><p class="sub">${signedIn ? L('No ads. Your family’s progress and prayers are saved to your account, and only you can open them in the app.', '沒有廣告。全家的進度和禱告都存在你的帳號裡，在應用中只有你能打開。') : L('No ads. Progress and prayers stay on this device unless you sign in.', '沒有廣告。除非你登入，否則進度和禱告只存在這部裝置上。')}</p><button type="button" class="btn danger wide" data-act="reset">${L('Erase progress and prayers', '清除進度與禱告')}</button></section>
+      <section class="card stack"><p class="sub">${signedIn ? L('No ads. Your family’s progress and prayers are locked on this device before they’re saved to your account, so only you can read them.', '沒有廣告。全家的進度和禱告會先在這部裝置上鎖，再存到你的帳號，只有你能看到。') : L('No ads. Progress and prayers stay on this device unless you sign in.', '沒有廣告。除非你登入，否則進度和禱告只存在這部裝置上。')}</p>${VLock.privacyHtml()}<button type="button" class="btn danger wide" data-act="reset">${L('Erase progress and prayers', '清除進度與禱告')}</button></section>
       <details class="card about"><summary>${L('About Lambfold', '關於 Lambfold')} ${icon('chev')}</summary><div class="more stack">
         <p class="sub">${L('Lambfold is made by', 'Lambfold 製作：')} ${a('https://victor-v-lin.github.io/vLin-Labs/', 'vLin Labs')}${L('.', '。')}</p>
         <p class="sub">${L('Stories and pictures by vLin Labs. The reading voice is computer-made, with Kokoro. Bible text: Berean Standard Bible and Chinese Union Version, both public domain.', '故事與圖畫：vLin Labs。朗讀是由電腦（Kokoro）合成的聲音。聖經經文：Berean Standard Bible 與和合本，皆為公有領域。')}</p></div></details>
@@ -422,12 +424,22 @@
     const u = auth.user;
     return `<h2>${L('Parent account', '家長帳號')}</h2><section class="card stack">${u ? `
         <div class="author">${avatar(u.name || u.email, u.photo)}<span><b class="clip">${esc(u.name || u.email)}</b>${u.name ? `<span class="sub clip">${esc(u.email)}</span>` : ''}</span></div>
-        <p id="syncState" role="status">${syncLine()}</p><button type="button" class="btn wide" data-act="signOut">${L('Sign out', '登出')}</button>`
+        <p id="syncState" role="status">${syncLine()}</p>${VLock.html()}<button type="button" class="btn wide" data-act="signOut">${L('Sign out', '登出')}</button>${VLock.removeHtml()}`
       : auth.status === 'loading' ? `<p class="sub">${L('Checking your account…', '正在確認帳號……')}</p>`
       : auth.status === 'offline' ? `<p class="sub">${L('Connect to the internet to sign in.', '請連上網路再登入。')}</p><button type="button" class="btn wide" data-act="retryAuth">${L('Try again', '再試一次')}</button>`
       : `<p class="sub">${L('Optional. Keeps your family’s stories, verses and prayers on all your devices. The same account works in the other vLin Labs apps.', '可以不登入。登入後，全家的故事進度、經文和禱告會同步到你的每部裝置。同一個帳號也能用在其他 vLin Labs 應用。')}</p><a class="btn primary wide" href="#sign-in">${L('Sign in or create account', '登入或建立帳號')}</a>`}</section>`;
   }
+  // Only grown-ups may make or open an account. The year is checked here, never stored or sent.
+  const grown = () => { try { return sessionStorage.getItem('Lambfold_grown') || ''; } catch (_) { return grownNow; } };
+  let grownNow = '';
+  const setGrown = v => { grownNow = v; try { sessionStorage.setItem('Lambfold_grown', v); } catch (_) {} };
+  function askAge() {
+    const no = grown() === 'no', top = inner(L('Parent account', '家長帳號'), L('For parents and grown-ups. Children don’t need an account.', '給家長和大人使用，孩子不需要帳號。'));
+    return top + (no ? `<section class="card"><p>${L('Please ask a parent or guardian to do this part. You can keep enjoying every story without an account.', '這部分請找爸爸媽媽或監護人幫忙。不用帳號也能看所有的故事。')}</p></section>`
+      : `<form id="ageForm" class="card stack"><label class="field">${L('What year were you born?', '你是哪一年出生的？')}<input id="bornYear" type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required /></label><p class="sub">${L('We only use this to check, and don’t keep it.', '只用來確認，我們不會保存。')}</p><button type="submit" class="btn primary wide">${L('Continue', '繼續')}</button></form>`);
+  }
   function signin() {
+    if (grown() !== 'yes') return askAge();
     const m = form.mode, swap = (v, t) => `<button type="button" class="link" data-act="authMode" data-v="${v}">${t}</button>`;
     const [h, b] = { in: [L('Welcome back', '歡迎回來'), L('Sign in', '登入')], up: [L('Create a parent account', '建立家長帳號'), L('Create account', '建立帳號')], reset: [L('Reset your password', '重設密碼'), L('Email me a link', '寄連結給我')] }[m];
     return inner(h, L('For parents and grown-ups. Children don’t need an account.', '給家長和大人使用，孩子不需要帳號。')) + `
@@ -438,6 +450,7 @@
         <p id="authError" class="error" role="alert"></p>
         <button type="submit" class="btn primary wide">${b}</button>
       </form>
+      <p class="sub" style="text-align:center;margin-top:14px"><a href="privacy.html">${L('Privacy policy', '隱私權政策')}</a></p>
       <div class="swaps">${m === 'in' ? swap('up', L('New here? Create an account', '第一次使用？建立帳號')) + swap('reset', L('Forgot password?', '忘記密碼？')) : swap('in', L('Back to sign in', '返回登入'))}</div>`;
   }
   let authBusy = false;
@@ -636,7 +649,7 @@
     authMode: v => { form.email = $('#authEmail')?.value.trim() || form.email; form.mode = v; render(); },
     google: () => authStep(() => auth.google()),
     retryAuth: () => { auth.status = 'loading'; render(); auth.load(); },
-    signOut: async () => { await Promise.race([syncNow(), new Promise(r => setTimeout(r, 3000))]); authStep(() => auth.signOut(), () => toast(L('Signed out', '已登出'))); },
+    signOut: async () => { if (!await VLock.leave()) return; await Promise.race([syncNow(), new Promise(r => setTimeout(r, 3000))]); authStep(() => auth.signOut(), () => toast(L('Signed out', '已登出'))); },
     wipe: () => { for (const k of ['done', 'saved', 'known']) for (const id of Object.keys(data[k])) data[k][id] = [0, stamp(data[k][id][1])]; for (const [id, p] of Object.entries(data.prayers)) data.prayers[id] = { gone: 1, at: stamp(p.at) }; store(); if (auth.user) syncNow(); sheet.close(); redraw(); toast(L('Erased', '已清除')); }
   };
   document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) actions[b.dataset.act]?.(b.dataset.v, b); });
@@ -646,6 +659,12 @@
       const email = form.email = $('#authEmail').value.trim(), password = $('#authPassword')?.value;
       if (form.mode === 'reset') return authStep(() => auth.reset(email), () => { form.mode = 'in'; render(); toast(L('Check your email for a link', '請查看電子郵件裡的連結')); });
       return authStep(() => form.mode === 'up' ? auth.signUp(email, password) : auth.signIn(email, password));
+    }
+    if (e.target.id === 'ageForm') {
+      e.preventDefault();
+      const age = new Date().getFullYear() - Number($('#bornYear').value);
+      setGrown(age > 18 && age < 120 ? 'yes' : 'no'); render();
+      return;
     }
     if (e.target.id !== 'addPrayer') return;
     e.preventDefault();
