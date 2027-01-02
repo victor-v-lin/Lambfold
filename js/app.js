@@ -102,6 +102,7 @@
     owner = uid; write('owner', uid);
   }
   window.addEventListener('lambfold-auth', () => {
+    if (auth.status === 'ready') VNotify.user(auth.user && { uid: auth.user.uid, token: auth.token });
     if (auth.status === 'ready') { signedIn = Boolean(auth.user); write('signed', signedIn ? '1' : ''); }
     if (auth.user) { claim(auth.user.uid); setSync('busy'); syncNow(); }
     if (route.name === 'sign-in' && auth.user) { toast(L('You’re signed in', '已登入')); location.hash = 'grown-ups'; } else if (route.name === 'grown-ups') refresh();
@@ -390,6 +391,7 @@
         <div class="setting"><span>${L('Text size', '文字大小')}</span>${seg('size', state.size, [['s', L('Small', '小')], ['m', L('Medium', '中')], ['l', L('Large', '大')]])}</div>
         ${canRead ? `<div class="setting"><span>${L('Read-aloud speed', '朗讀速度')}</span>${seg('pace', state.pace, [['slow', L('Gentle', '慢慢讀')], ['normal', L('Normal', '一般')]])}</div>` : ''}
       </section>
+      <div id="notify">${VNotify.html()}</div>
       ${'caches' in window ? `<h2>${L('Read offline', '離線閱讀')}</h2><section class="card"><p class="sub offline-note">${L('The stories already work without internet. Download a whole Bible to read that anywhere too.', '故事沒有網路也能讀。下載整本聖經後，也能隨時隨地讀。')}</p><div id="shelf">${shelfRows()}</div></section>` : ''}
       </div><div>
       <h2>${L('For parents', '給家長')}</h2>

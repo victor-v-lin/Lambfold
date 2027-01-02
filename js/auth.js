@@ -76,6 +76,7 @@
     try { await sdk.sendPasswordResetEmail(auth, email); }
     catch (e) { if (e?.code !== 'auth/user-not-found') throw e; } // Never reveal who has an account.
   });
+  api.token = () => auth.currentUser.getIdToken();
   api.signOut = () => attempt(() => sdk.signOut(auth));
 
   // Reads this family's Lambfold data, lets merge() decide what to store, and writes it in one step.
