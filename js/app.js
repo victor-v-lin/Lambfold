@@ -4,7 +4,7 @@
   const { LABS, LOGO, SUPPORT, appIcon } = window.VLIN, Data = window.LambData;
   const byId = new Map(STORIES.map(s => [s.id, s]));
   const $ = (sel, el = document) => el.querySelector(sel);
-  const app = $('#app'), dock = $('#dock'), sheet = $('#sheet');
+  const app = $('#app'), dock = $('#dock'), rail = $('#rail'), sheet = $('#sheet');
   const esc = v => String(v ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]);
 
   /* ---------- saved on this device only ---------- */
@@ -180,7 +180,8 @@
     const s = nextStory(), v = STORIES[(Math.floor(Date.now() / 864e5) * 5) % STORIES.length];
     const night = new Date().getHours() >= 18 || new Date().getHours() < 5;
     return title(greeting(), L('One story, one prayer, good night.', '一個故事，一個禱告，晚安。'), `<div class="brand"><svg class="logo" viewBox="0 0 512 512" aria-hidden="true">${LOGO}</svg>Lambfold</div>`) + `
-      <a class="feature" href="#story-${s.id}">${cover(s)}<span class="cap"><small>${night ? L('Tonight’s story', '今晚的故事') : L('Today’s story', '今天的故事')}</small><strong>${T(s.t)}</strong><span class="btn primary">${icon('book')} ${L('Read together', '一起讀')}</span></span></a>
+      <div class="cols"><div><a class="feature" href="#story-${s.id}">${cover(s)}<span class="cap"><small>${night ? L('Tonight’s story', '今晚的故事') : L('Today’s story', '今天的故事')}</small><strong>${T(s.t)}</strong><span class="btn primary">${icon('book')} ${L('Read together', '一起讀')}</span></span></a>
+      </div><div>
       <h2>${L('Your sheep', '你的小羊')}</h2>
       <a class="card pic" href="#stories">${fold()}<p>${foldLine()}</p></a>
       <h2>${L('Learn', '學習')}</h2>
@@ -188,7 +189,8 @@
       ${row('#how-to-pray', badge('pray', 'blue'), L('How to pray', '怎樣禱告'), L('Five easy steps', '五個簡單的步驟'))}
       ${row('#bible', badge('book', 'sage'), L('The whole Bible', '整本聖經'), L('For big readers', '給會自己讀的大孩子'))}
       <h2>${L('A verse to share', '今天的經文')}</h2>
-      <a class="card plain" href="#verse-${v.id}"><p class="verse" ${vlang()}>${verse(v.v)}</p><span class="ref">${label(v.v)} · ${transName()}${icon('next')}</span></a>`;
+      <a class="card plain" href="#verse-${v.id}"><p class="verse" ${vlang()}>${verse(v.v)}</p><span class="ref">${label(v.v)} · ${transName()}${icon('next')}</span></a>
+      </div></div>`;
   }
 
   function stories() {
@@ -245,13 +247,14 @@
     const open = state.list.filter(x => !x.done), done = state.list.filter(x => x.done);
     const item = x => `<li class="${x.done ? 'done' : ''}"><button type="button" class="tickbox" data-act="answered" data-v="${esc(x.id)}" aria-pressed="${!!x.done}" aria-label="${L('Answered', '蒙應允')}">${icon('check')}</button><span>${esc(x.text)}</span><button type="button" class="x" data-act="unlist" data-v="${esc(x.id)}" aria-label="${L('Remove', '移除')}">${icon('close')}</button></li>`;
     return title(L('Pray', '禱告'), L('Talk to God about anything', '什麼事都可以和神說')) + `
-      <a class="hero" href="#how-to-pray"><small>${L('Start here', '從這裡開始')}</small><strong>${L('How do I pray?', '我要怎麼禱告？')}</strong><span>${L('Praying is just talking to God. Learn five easy steps.', '禱告就是和神說話。來學五個簡單的步驟。')}</span></a>
+      <div class="cols"><div><a class="hero" href="#how-to-pray"><small>${L('Start here', '從這裡開始')}</small><strong>${L('How do I pray?', '我要怎麼禱告？')}</strong><span>${L('Praying is just talking to God. Learn five easy steps.', '禱告就是和神說話。來學五個簡單的步驟。')}</span></a>
       <div class="tiles">
         <a class="tile" href="#make-a-prayer">${badge('heart', 'pink')}<b>${L('Make a prayer', '做一個禱告')}</b><span class="sub">${L('Tap words to build your own', '點一點，組成自己的禱告')}</span></a>
         <a class="tile" href="#lords-prayer">${badge('book', 'gold')}<b>${L('The Lord’s Prayer', '主禱文')}</b><span class="sub">${L('The prayer Jesus taught', '耶穌教我們的禱告')}</span></a>
       </div>
       <h2>${L('Prayer idea', '禱告點子')}</h2>
       <section class="card spark"><p id="spark">${T(window.SPARKS[state.spark])}</p><button type="button" class="btn small" data-act="spark">${icon('shuffle')} ${L('Another idea', '換一個')}</button></section>
+      </div><div>
       <h2>${L('Prayers for right now', '這個時候的禱告')}</h2>
       ${window.MOMENTS.map(([id, i, t]) => `<button type="button" class="row" data-act="moment" data-v="${id}">${badge(i, { sun: 'gold', bowl: 'gold', heart: 'pink', flame: 'pink', drop: 'blue', cloud: 'blue', home: 'sage', plus: 'sage' }[i] || '')}<span class="grow"><b>${T(t)}</b></span>${icon('next')}</button>`).join('')}
       <h2>${L('Our prayer list', '我們的禱告清單')}</h2>
@@ -259,7 +262,7 @@
         <form id="addPrayer" class="add"><input id="prayerText" maxlength="160" autocomplete="off" placeholder="${L('Who or what can we pray for?', '要為誰、為什麼事禱告？')}" aria-label="${L('Add to the prayer list', '加入禱告清單')}" /><button class="round" aria-label="${L('Add', '加入')}">${icon('plus')}</button></form>
         ${state.list.length ? `<ul class="list">${open.concat(done).map(item).join('')}</ul>` : ''}
         <p class="hint">${state.list.length ? L('Tick a prayer when God answers it, and thank Him together.', '神回應禱告的時候，就打個勾，一起感謝祂。') : signedIn ? L('Saved to your account.', '會存到你的帳號。') : L('Saved only on this device.', '只存在這部裝置上。')}</p>
-      </section>`;
+      </section></div></div>`;
   }
   const howToPray = () => inner(L('How do I pray?', '我要怎麼禱告？'), L('Praying is talking to God. You can pray anywhere, out loud or quietly in your heart. No fancy words needed. He always hears you.', '禱告就是和神說話。在哪裡都可以禱告，可以說出來，也可以在心裡說。不需要很厲害的話，神都聽得見。')) + `
       <div class="card pic flat">${art('daniel', 0)}</div>
@@ -278,7 +281,7 @@
   const madeCard = () => { const m = madeText(); return m ? `<p>${m}</p><div class="pair">${listenBtn('made')}<button type="button" class="btn small" data-act="unmake">${L('Start again', '重新開始')}</button></div>` : `<p class="sub">${L('Your prayer will appear here.', '你的禱告會出現在這裡。')}</p>`; };
 
   /* verses */
-  const verses = () => title(L('Verses', '經文'), L(`${state.known.length} of ${STORIES.length} learned by heart`, `已背起 ${state.known.length} 節，共 ${STORIES.length} 節`)) + `<div class="chips">${seg('trans', state.trans, [['bsb', 'BSB'], ['cuv', '和合本']])}</div>` + STORIES.map(s => `<a class="row vr" href="#verse-${s.id}"><span class="thumb">${cover(s)}</span><span class="grow"><b>${label(s.v)}</b><span class="sub two" ${vlang()}>${verse(s.v)}</span></span>${state.known.includes(s.id) ? `<span class="star" role="img" aria-label="${L('Learned', '已背起')}">${icon('star')}</span>` : icon('next')}</a>`).join('');
+  const verses = () => title(L('Verses', '經文'), L(`${state.known.length} of ${STORIES.length} learned by heart`, `已背起 ${state.known.length} 節，共 ${STORIES.length} 節`)) + `<div class="chips">${seg('trans', state.trans, [['bsb', 'BSB'], ['cuv', '和合本']])}</div><div class="rows">` + STORIES.map(s => `<a class="row vr" href="#verse-${s.id}"><span class="thumb">${cover(s)}</span><span class="grow"><b>${label(s.v)}</b><span class="sub two" ${vlang()}>${verse(s.v)}</span></span>${state.known.includes(s.id) ? `<span class="star" role="img" aria-label="${L('Learned', '已背起')}">${icon('star')}</span>` : icon('next')}</a>`).join('') + '</div>';
   let hidden = new Set();
   function tokens(ref) {
     const text = verse(ref);
@@ -375,6 +378,7 @@
     const iphone = /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone;
     const a = (url, t) => `<a href="${url}" target="_blank" rel="noopener">${t}</a>`;
     return title(L('Grown-ups', '給大人'), L('Settings and help for parents', '設定與家長指南')) + `
+      <div class="cols"><div>
       <div class="stats"><div><b>${state.done.length}</b><span>${L('Stories read', '讀過的故事')}</span></div><div><b>${state.known.length}</b><span>${L('Verses learned', '背起的經文')}</span></div><div><b>${state.list.filter(x => x.done).length}</b><span>${L('Answered', '蒙應允')}</span></div></div>
       ${accountCard()}
       <h2>${L('Settings', '設定')}</h2>
@@ -387,6 +391,7 @@
         ${canRead ? `<div class="setting"><span>${L('Read-aloud speed', '朗讀速度')}</span>${seg('pace', state.pace, [['slow', L('Gentle', '慢慢讀')], ['normal', L('Normal', '一般')]])}</div>` : ''}
       </section>
       ${'caches' in window ? `<h2>${L('Read offline', '離線閱讀')}</h2><section class="card"><p class="sub offline-note">${L('The stories already work without internet. Download a whole Bible to read that anywhere too.', '故事沒有網路也能讀。下載整本聖經後，也能隨時隨地讀。')}</p><div id="shelf">${shelfRows()}</div></section>` : ''}
+      </div><div>
       <h2>${L('For parents', '給家長')}</h2>
       ${window.PARENTS.map(([q, t]) => `<details class="card"><summary>${T(q)} ${icon('chev')}</summary><div class="more"><p>${T(t)}</p></div></details>`).join('')}
       ${iphone ? `<h2>${L('Add to your Home Screen', '加入主畫面')}</h2><section class="card"><p class="sub">${L('In Safari, tap Share, then Add to Home Screen. Lambfold opens full screen like an app.', '在 Safari 點「分享」，再點「加入主畫面」。Lambfold 就會像 App 一樣全螢幕開啟。')}</p></section>` : ''}
@@ -401,6 +406,7 @@
         <p class="sub">${L('Stories and pictures by vLin Labs. The reading voice is computer-made, with Kokoro. Bible text: Berean Standard Bible and Chinese Union Version, both public domain.', '故事與圖畫：vLin Labs。朗讀是由電腦（Kokoro）合成的聲音。聖經經文：Berean Standard Bible 與和合本，皆為公有領域。')}</p></div></details>
       <section class="card support"><h2>${L('Support Lambfold', '支持 Lambfold')}</h2><p>${L('Lambfold is free to use. If it has helped your family, a gift of any size helps us keep making it better.', 'Lambfold 完全免費。如果對你的家庭有幫助，歡迎奉上任何金額，幫助我們把它做得更好。')}</p>
         <a class="btn primary" href="${SUPPORT.venmo}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/></svg> ${L('Support on Venmo', '用 Venmo 支持')}</a><a class="btn" href="${SUPPORT.github}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg> GitHub Sponsors</a></section>
+      </div></div>
       <p class="foot"><svg class="logo" viewBox="0 0 512 512" aria-hidden="true">${LOGO}</svg>Lambfold by vLin Labs, © 2026</p>`;
   }
 
@@ -526,6 +532,12 @@
     document.body.className = name === 'story' ? 'reading' : name === 'goodnight' ? 'sleeping' : '';
     document.title = name === 'story' ? `${T(s.t)} · Lambfold` : L('Lambfold: Bible stories for bedtime', 'Lambfold：睡前聖經故事');
     app.innerHTML = name === 'story' ? reader(s) : name === 'verse' ? practice(s) : SCREENS[name]();
+    app.classList.toggle('read', !['tonight', 'stories', 'pray', 'verses', 'grown-ups', 'story', 'goodnight'].includes(name));
+    const cur = { 'how-to-pray': 'pray', 'lords-prayer': 'pray', 'make-a-prayer': 'pray', verse: 'verses', story: 'stories', 'sign-in': 'grown-ups', 'good-news': 'tonight', bible: 'tonight' }[name] || name;
+    const links = TABS.map(([id, t, i]) => `<a href="#${id}"${id === cur ? ' aria-current="page"' : ''}>${icon(i)}<span>${t()}</span></a>`).join('');
+    dock.classList.toggle('tabs', name !== 'story');
+    rail.setAttribute('aria-label', L('Main', '主選單'));
+    rail.innerHTML = `<div class="who"><svg class="logo" viewBox="0 0 512 512" aria-hidden="true">${LOGO}</svg>Lambfold</div>${links}`;
     dock.hidden = name === 'goodnight';
     dock.setAttribute('aria-label', L('Main', '主選單'));
     if (name === 'story') {
@@ -535,8 +547,7 @@
       let wait;
       pagesEl().addEventListener('scroll', () => { clearTimeout(wait); wait = setTimeout(() => { const el = pagesEl(); if (el) setPage(Math.round(el.scrollLeft / el.clientWidth)); }, 90); }, { passive: true });
     } else {
-      const cur = { 'how-to-pray': 'pray', 'lords-prayer': 'pray', 'make-a-prayer': 'pray', verse: 'verses', 'sign-in': 'grown-ups', 'good-news': 'tonight', bible: 'tonight' }[name] || name;
-      dock.innerHTML = TABS.map(([id, t, i]) => `<a href="#${id}"${id === cur ? ' aria-current="page"' : ''}>${icon(i)}<span>${t()}</span></a>`).join('');
+      dock.innerHTML = links;
     }
     if (name === 'bible') fillChapter();
   }
