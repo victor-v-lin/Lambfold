@@ -1,5 +1,5 @@
 // Raise V here and every ?v= in index.html together when any file changes.
-const V = 9;
+const V = 10;
 const CACHE = `lambfold-v${V}`;
 const BIBLE = 'lambfold-bible-1'; // Kept between app updates.
 const ASSETS = ['./', `manifest.webmanifest?v=${V}`, 'icons/icon.svg', `icons/home-180.png?v=${V}`,
